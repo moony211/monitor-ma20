@@ -1,0 +1,37 @@
+# GitHub 저장소의 '.github/workflows/daily_monitor.yml' 경로에 저장하세요.
+#
+# [GitHub Secrets 설정 방법]
+# 저장소(Repository) -> Settings -> Secrets and variables -> Actions -> New repository secret
+# 1) Name: TELEGRAM_BOT_TOKEN / Secret: BotFather에서 받은 토큰
+# 2) Name: TELEGRAM_CHAT_ID   / Secret: getUpdates에서 확인한 숫자 ID
+
+name: Daily Stock MA20 Monitor
+
+on:
+  schedule:
+    # GitHub Actions cron은 UTC 기준 (한국 시간 KST = UTC + 9시간)
+    # '0 8 * * 1-5' = 매주 월~금 오후 5시 00분 (KST) 부근 실행
+    - cron: "0 8 * * 1-5"
+  workflow_dispatch:  # GitHub Actions 탭에서 수동 즉시 실행 테스트용
+
+jobs:
+  run-monitor:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install --upgrade pip && pip install finance-datareader pandas requests python-dotenv
+
+      - name: Run MA20 support monitor
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python monitor_ma20.py
