@@ -33,6 +33,7 @@ load_dotenv(Path(__file__).resolve().with_name(".env"))
 # 스터디에서 기업 분석을 마친 관심종목을 여기에 추가하세요. ("종목코드": "종목명")
 WATCHLIST: dict[str, str] = {
     "278470": "에이피알",
+    "017670": "SK텔레콤",
     # "005930": "삼성전자",
     # "035420": "NAVER",
 }
