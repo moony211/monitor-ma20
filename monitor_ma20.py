@@ -22,8 +22,9 @@
 from __future__ import annotations
 
 import os
-from datetime import datetime, timedelta
+from datetime import datetime, time, timedelta
 from pathlib import Path
+from zoneinfo import ZoneInfo
 import FinanceDataReader as fdr
 import requests
 from dotenv import load_dotenv
@@ -45,7 +46,8 @@ MAX_DISPARITY_PCT = 0.05  # 종가가 20일선 대비 +5% 이내인지 (너무 �
 
 def check_ma20_support(code: str, name: str) -> str | None:
     """최근 일봉을 조회해 '20일선 연속 안착 + 눌림목 지지 양봉' 조건 충족 시 요약 문자열을 반환."""
-    start_date = (datetime.today() - timedelta(days=90)).strftime("%Y-%m-%d")
+    now_kst = datetime.now(ZoneInfo("Asia/Seoul"))
+    start_date = (now_kst - timedelta(days=90)).strftime("%Y-%m-%d")
     df = fdr.DataReader(code, start_date)
 
     if df is None or len(df) < 22:
@@ -53,6 +55,15 @@ def check_ma20_support(code: str, name: str) -> str | None:
         return None
 
     df = df.copy()
+
+    # 예약 실행이 다음 날 장중까지 밀리면 오늘의 미완성 일봉이 섞인다.
+    # 오후 4시 전에는 오늘 행을 버리고, 마지막으로 마감된 거래일을 평가한다.
+    if df.index[-1].date() == now_kst.date() and now_kst.time() < time(16, 0):
+        df = df.iloc[:-1]
+        if len(df) < 22:
+            print(f"[건너뜀] {name}({code}): 마감된 데이터가 충분하지 않습니다.")
+            return None
+
     df["MA20"] = df["Close"].rolling(window=20).mean()
     df = df.dropna(subset=["MA20"])
 
@@ -144,3 +155,4 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+
