@@ -35,7 +35,7 @@ load_dotenv(Path(__file__).resolve().with_name(".env"))
 WATCHLIST: dict[str, str] = {
     "278470": "에이피알",
     "017670": "SK텔레콤",
-    # "005930": "삼성전자",
+    "005930": "삼성전자",
     # "035420": "NAVER",
 }
 
