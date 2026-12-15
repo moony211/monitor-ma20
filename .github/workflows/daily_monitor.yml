@@ -11,7 +11,8 @@ on:
   schedule:
     # GitHub Actions cron은 UTC 기준 (한국 시간 KST = UTC + 9시간)
     # '0 8 * * 1-5' = 매주 월~금 오후 5시 00분 (KST) 부근 실행
-    - cron: "47 7 * * 1-5"
+    - cron: "47 16 * * 1-5"
+      timezone: "Asia/Seoul"
   workflow_dispatch:  # GitHub Actions 탭에서 수동 즉시 실행 테스트용
 
 jobs:
