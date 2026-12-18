@@ -31,19 +31,27 @@ from dotenv import load_dotenv
 
 load_dotenv(Path(__file__).resolve().with_name(".env"))
 
-# 스터디에서 기업 분석을 마친 관심종목을 여기에 추가하세요. ("종목코드": "종목명")
+# 스터디에서 기업 분석을 마친 관심종목을 여기에 추가하세요. ("종목코드/티커": "종목명")
 WATCHLIST: dict[str, str] = {
     "278470": "에이피알",
     "017670": "SK텔레콤",
     "005930": "삼성전자",
     "196170": "알테오젠",
     "009150": "삼성전기",
+    "TJX": "TJX 컴퍼니즈",
     # "035420": "NAVER",
 }
 
 # 조건 파라미터 (필요에 따라 조정 가능)
 NEAR_MA20_LOW_PCT = 0.03  # 장중 저가가 20일선 대비 +3% 이내까지 눌렸는지
 MAX_DISPARITY_PCT = 0.05  # 종가가 20일선 대비 +5% 이내인지 (너무 멀리 날아간 종목 제외)
+
+
+def format_price(value: float, code: str) -> str:
+    """국내 종목코드(숫자)는 원화, 영문 티커는 달러 소수점 둘째 자리로 포맷."""
+    if code.isdigit():
+        return f"{value:,.0f}원"
+    return f"${value:,.2f}"
 
 
 def check_ma20_support(code: str, name: str) -> str | None:
@@ -59,8 +67,12 @@ def check_ma20_support(code: str, name: str) -> str | None:
     df = df.copy()
 
     # 예약 실행이 다음 날 장중까지 밀리면 오늘의 미완성 일봉이 섞인다.
-    # 오후 4시 전에는 오늘 행을 버리고, 마지막으로 마감된 거래일을 평가한다.
-    if df.index[-1].date() == now_kst.date() and now_kst.time() < time(16, 0):
+    # 해당 시장 현지시각 오후 4시 전에는 오늘 행을 버리고, 마지막으로 마감된 거래일을 평가한다.
+    # 국내 종목은 서울, 영문 티커(미국 종목)는 뉴욕 시간을 기준으로 한다.
+    market_now = (
+        now_kst if code.isdigit() else datetime.now(ZoneInfo("America/New_York"))
+    )
+    if df.index[-1].date() == market_now.date() and market_now.time() < time(16, 0):
         df = df.iloc[:-1]
         if len(df) < 22:
             print(f"[건너뜀] {name}({code}): 마감된 데이터가 충분하지 않습니다.")
@@ -97,8 +109,9 @@ def check_ma20_support(code: str, name: str) -> str | None:
     if above_ma20_2days and is_bullish and near_ma20:
         return (
             f"📌 <b>{name} ({code})</b> [{trade_date}]\n"
-            f"• 종가: {close_price:,.0f}원 (시가 {open_price:,.0f}원 / 저가 {low_price:,.0f}원)\n"
-            f"• 20일선: {ma20:,.0f}원 (이격도 +{disparity * 100:.2f}%)\n"
+            f"• 종가: {format_price(close_price, code)} "
+            f"(시가 {format_price(open_price, code)} / 저가 {format_price(low_price, code)})\n"
+            f"• 20일선: {format_price(ma20, code)} (이격도 +{disparity * 100:.2f}%)\n"
             f"• 거래량: {volume:,}주\n"
             f"👉 20일선 위 안착 및 지지 양봉 포착"
         )
